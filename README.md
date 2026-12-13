@@ -7,7 +7,7 @@ This project predicts Aus, Aman and Boro rice yield for all 64 districts over ni
 ## Key findings
 
 - **Weather helps.** Adding growing-season weather cut prediction error by about 18% compared with using each district's average yield alone (RMSE 0.273 → 0.225 t/ha, Ridge regression).
-- **District-level MODIS NDVI did not help.** Adding cropland NDVI to the weather models changed RMSE by 0.001 t/ha or less for every model and every season.
+- **District-level MODIS NDVI did not help.** Adding cropland NDVI to the weather models changed RMSE by 0.002 t/ha or less for every model and every season. NDVI does track yield weakly (within-district r = 0.17–0.33), but weather already carries that information.
 - **Temperature mattered more than rainfall.** After each district's own average yield, mean and minimum temperature were the most useful predictors; NDVI ranked near zero.
 - **Aman is the easiest season to predict, Aus the hardest.** Season-level R² was 0.87 for Aman, 0.74 for Boro and 0.68 for Aus.
 
@@ -31,7 +31,7 @@ The yield and weather table (`data/Phase5_Final_Merged_Primary_2015_2024.csv`, 1
 ## Method
 
 1. **NDVI extraction (Google Earth Engine).** For each crop season and year (27 combinations), mean and peak NDVI were averaged over cropland pixels in each district.
-2. **Merge.** NDVI joined to the yield and weather table on district code, crop and year. All 64 districts matched.
+2. **Merge.** NDVI joined to the yield and weather table on district code, crop and year. All 1,728 rows got NDVI; the only name differences were older GAUL spellings (Nawabganj, Comilla, Jessore, Maulvibazar).
 3. **Leave-one-year-out validation.** Each model was trained on eight crop years and tested on the ninth, repeated for all nine years. Each district's average yield was recalculated from training years only, so the test year never leaks into the features.
 4. **Three feature sets compared:**
    - *Baseline:* the district-season's average yield from training years
@@ -99,6 +99,20 @@ The three temperature variables move together, so their importance is shared bet
 
 2015 and 2023 are the first and last years, so the model has to extrapolate the trend from one side only.
 
+## Does NDVI carry any yield signal?
+
+Yes, a weak one. Within each district (comparing a district's greener years with its own average), NDVI and yield move together:
+
+| Season | Raw r (peak NDVI, yield) | Within-district r (peak NDVI) | Within-district r (mean NDVI) |
+|---|---|---|---|
+| Aman | 0.187 | 0.191 | 0.269 |
+| Aus | 0.189 | 0.327 | 0.241 |
+| Boro | 0.344 | 0.167 | 0.233 |
+
+So NDVI is not pure noise, but the weather variables already capture what it adds to the prediction.
+
+![NDVI vs yield](figures/ndvi_vs_yield.png)
+
 ## Why NDVI may not have helped
 
 - **Not a rice mask.** WorldCover cropland includes jute and other kharif crops, so district NDVI is a noisy rice signal, especially for Aus and Aman.
@@ -125,13 +139,12 @@ The three temperature variables move together, so their importance is shared bet
 bangladesh-rice-yield-prediction/
 ├── Rice_Yield_Prediction_NDVI_Weather.ipynb   # full workflow, run in Google Colab
 ├── data/
-│   ├── Phase5_Final_Merged_Primary_2015_2024.csv   # yield + weather (CC BY 4.0, see Data)
-│   └── ndvi_by_district_season.csv                 # NDVI extracted with Earth Engine
-├── results/
-│   ├── results_overall.csv
-│   ├── results_by_season.csv
-│   └── predictions_leave_one_year_out.csv
+│   └── Phase5_Final_Merged_Primary_2015_2024.csv   # yield + weather (CC BY 4.0, see Data)
 ├── figures/
+│   ├── ndvi_vs_yield.png
+│   ├── rmse_weather_vs_ndvi.png
+│   ├── feature_importance.png
+│   └── pred_vs_actual.png
 ├── requirements.txt
 └── LICENSE
 ```
